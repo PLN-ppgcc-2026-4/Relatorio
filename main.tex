@@ -43,22 +43,57 @@ previsões que permaneceram sob decisão automática.
 
 \section{Introdução}
 
-Em uma frase do PorSimplesSent, a expressão “outra medida preventiva”
-deu lugar a “outra medida para evitar os males causados pelo sol”.
-A reescrita explicita a finalidade da medida e amplia a frase de 12 para
-18 palavras. Nesse caso, uma regra que identifica a frase mais longa como
-a original inverte a direção da edição.
+Na área de Processamento de Linguagem Natural (PLN), a avaliação
+automática da complexidade textual busca estimar a dificuldade de
+leitura. Essa estimativa depende tanto das características linguísticas
+do texto quanto do perfil dos leitores \cite{vajjala2022readability}.
 
-Esse exemplo ilustra um problema na conferência de acervos de simplificação.
-Dadas duas versões do mesmo conteúdo, como identificar a que serviu de
-base para a reescrita? A resposta pode ajudar uma equipe a verificar a
-ordem dos pares e a decidir quais deles merecem inspeção manual.
+O comprimento de uma sentença é fácil de medir, mas explicar um conceito
+ou substituir uma expressão pouco familiar pode exigir mais palavras.
+Na construção do PorSimplesSent, os autores selecionaram pares de
+sentenças de extensão semelhante para dificultar a identificação da
+versão simplificada apenas pelo comprimento \cite{leal2018pss}.
 
-Investigamos duas questões. Quando a simplificação mantém ou aumenta o
-número de palavras, quanto se ganha ao acrescentar informações lexicais,
-sintáticas e de TF-IDF a quatro medidas de superfície? Ao encaminhar para
-revisão os casos em que o modelo menos distingue as versões, quantas
-decisões permanecem automáticas e quantas delas estão erradas?
+Em um dos pares analisados neste trabalho, a expressão
+“outra medida preventiva” foi substituída por “outra medida
+para evitar os males causados pelo sol”. A alteração ampliou
+a sentença de 12 para 18 palavras, embora tenha tornado explícita
+a finalidade da medida. Nesse exemplo, uma regra que identifica
+a sentença mais longa como original inverte a direção da edição.
+
+Uma alternativa é incorporar atributos lexicais e sintáticos à
+representação das sentenças. Estudos de legibilidade investigam em que
+condições esses atributos melhoram o desempenho dos classificadores
+\cite{deutsch2020linguistic}. Aqui, combinamos esses atributos com
+representações TF-IDF para identificar a versão original.
+
+Além da identificação automática, a conferência de acervos de
+simplificação envolve a decisão de quais pares devem ser
+encaminhados para revisão humana. A classificação seletiva permite
+controlar a proporção de decisões automáticas em função do risco
+de classificação incorreta \cite{el-yaniv2010selective}.
+
+Diante desse contexto, este trabalho investiga duas questões
+de pesquisa.
+
+\begin{itemize}
+    \item \textbf{QP1.} Em que medida a combinação de TF-IDF
+    e atributos linguísticos melhora a identificação da sentença
+    original em relação a um modelo superficial quando a
+    simplificação mantém ou aumenta o número de palavras?
+
+    \item \textbf{QP2.} Como a adoção de diferentes limiares
+    de triagem afeta a cobertura, a acurácia e o número de erros
+    entre as decisões automáticas?
+\end{itemize}
+
+Para responder a essas questões, avaliamos 1.512 pares de
+sentenças do PorSimplesSent por meio de validação cruzada
+aninhada com agrupamento por documento. As principais contribuições
+do trabalho incluem a comparação dos classificadores por variação
+de comprimento, a avaliação de duas políticas de triagem e o
+desenvolvimento de um protótipo para a conferência de pares de
+sentenças em português brasileiro.
 
 \section{Fundamentação e dados}
 
