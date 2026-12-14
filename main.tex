@@ -12,21 +12,13 @@
      
 \sloppy
 
-\title{Instructions for Authors of SBC Conferences\\ Papers and Abstracts}
+\title{Quando a simplificação deixa a frase mais longa?\\Identificação da versão original e triagem em português}
 
 \author{Eduardo Henrique Botelho Lourenço, Prince Nyarko, Rodrigo Braga}
 
 
 \address{Universidade Federal do Pará (UFPA)\\
   Caixa Postal 15.064 -- 91.501-970 -- Porto Alegre -- RS -- Brazil
-\nextinstitute
-  Department of Computer Science -- University of Durham\\
-  Durham, U.K.
-\nextinstitute
-  Departamento de Sistemas e Computação\\
-  Universidade Regional de Blumenal (FURB) -- Blumenau, SC -- Brazil
-  \email{\{nedel,flavio\}@inf.ufrgs.br, R.Bordini@durham.ac.uk,
-  jomi@inf.furb.br}
 }
 
 \begin{document} 
@@ -50,11 +42,11 @@ O estudo tem duas perguntas. Quando a simplificação mantém ou aumenta o núme
 Um uso possível é a conferência de pares em acervos de simplificação. A tarefa é identificar a versão original em um par cuja direção editorial é conhecida no corpus. Ela não consiste em reescrever o texto, atribuir um nível escolar à frase ou medir se um leitor compreendeu a informação.
 
 \section{Fundamentação e dados}
-O PorSimplesSent foi construído a partir de um corpus paralelo de simplificação em português. Leal et al.~\cite{leal} descrevem diferentes recortes e avaliam métodos que ordenam pares a partir de atributos linguísticos e psicolinguísticos. Usamos o recorte de simplificação natural sem divisão de sentenças. Os resultados publicados pelos autores dependem do recorte e do protocolo de avaliação. Neste trabalho, a referência para o ganho é a comparação entre nossos modelos sobre os mesmos pares e divisões.
+O PorSimplesSent foi construído a partir de um corpus paralelo de simplificação em português. Leal et al.~\cite{leal2018pss} descrevem diferentes recortes e avaliam métodos que ordenam pares a partir de atributos linguísticos e psicolinguísticos. Usamos o recorte de simplificação natural sem divisão de sentenças. Os resultados publicados pelos autores dependem do recorte e do protocolo de avaliação. Neste trabalho, a referência para o ganho é a comparação entre nossos modelos sobre os mesmos pares e divisões.
 
-A avaliação automática da dificuldade de leitura pode recorrer a evidências lexicais e sintáticas, mas depende de como o corpus representa dificuldade e de qual é o público-alvo \cite{vajjala}. Nosso rótulo é editorial: indica a versão publicada como original. É possível que leitores discordem sobre qual frase parece mais simples. Essa distinção afeta a interpretação de acertos e erros.
+A avaliação automática da dificuldade de leitura pode recorrer a evidências lexicais e sintáticas, mas depende de como o corpus representa dificuldade e de qual é o público-alvo \cite{vajjala2022readability}. Nosso rótulo é editorial: indica a versão publicada como original. É possível que leitores discordem sobre qual frase parece mais simples. Essa distinção afeta a interpretação de acertos e erros.
 
-Na classificação seletiva, o modelo pode limitar as decisões automáticas aos exemplos em que sua evidência é mais forte. El-Yaniv e Wiener~\cite{el} discutem a relação entre a fração coberta pelo classificador e o erro nas previsões aceitas. Aplicamos essa ideia à identificação pareada: usamos a magnitude do escore para ordenar os casos para revisão, sem estimar uma probabilidade de acerto.
+Na classificação seletiva, o modelo pode limitar as decisões automáticas aos exemplos em que sua evidência é mais forte. El-Yaniv e Wiener~\cite{el-yaniv2010selective} discutem a relação entre a fração coberta pelo classificador e o erro nas previsões aceitas. Aplicamos essa ideia à identificação pareada: usamos a magnitude do escore para ordenar os casos para revisão, sem estimar uma probabilidade de acerto.
 
 
 \subsection{Recorte e unidade de análise}
@@ -119,7 +111,7 @@ A cobertura é a fração de previsões mantidas na fila automática. As contage
 
 
 O alvo de 20\% encaminhou 399 erros, 54 empates e 477 previsões corretas. A maior acurácia entre as previsões mantidas veio acompanhada de mais trabalho de revisão. O experimento não mediu se uma pessoa conseguiria corrigir os casos encaminhados.
-\clearpage
+
 \section{Discussão e limitações}
 Se houver pouco tempo para revisão, o alvo de 10\% preserva cobertura de 90,08\%, mas mantém 554 erros. Com o alvo de 20\%, a cobertura cai para 79,50\% e permanecem 374 erros. Os alvos ilustram o efeito de alterar o volume de trabalho da equipe que revisa os pares. A escolha depende do custo de revisar uma previsão e do impacto de aceitar uma atribuição incorreta.
 
