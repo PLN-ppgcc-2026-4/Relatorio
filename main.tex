@@ -189,21 +189,22 @@ calibrada. Em cada partição externa, fixamos $\tau$ nos percentis 10 e
 valor de $C$; por essa razão, a taxa observada no teste pode oscilar em
 torno do alvo nominal.
 
-\subsection{Protótipo e reprodução}
+\subsection{Protótipo e reprodução dos experimentos}
 
-Implementamos um formulário local que recebe duas sentenças, exibe o
-escore calculado e indica a provável versão original ou recomenda revisão
-(casos idênticos após normalização são automaticamente encaminhados). O
-protótipo roda em CPU sobre um modelo ajustado no corpus completo,
-enquanto as métricas reportadas provêm da validação cruzada.
+O protótipo compara duas versões de uma sentença e exibe o escore de
+decisão. Se as versões forem idênticas após a normalização ou se
+$|s(A,B)|\leq\tau$, o formulário recomenda revisão humana. Nos demais
+casos, indica a provável versão original.
 
-O dicionário de atributos e a verificação de integridade do corpus via
-SHA-256 estão disponíveis no
-\href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual}{repositório
-do estudo}. Já a
-\href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual-pt/tree/94c5d6d5902d4b40e4f012d2839041b500d84494/trabalho-pratico}{versão
-do protótipo e da avaliação} reúne instruções de uso, testes do
-formulário, fichas de julgamento e os resultados detalhados da triagem.
+Para a demonstração local em CPU, treinamos o modelo híbrido com os
+1.512 pares. Para estimar o desempenho, usamos exclusivamente as previsões
+obtidas nas partições de teste da validação cruzada.
+
+O \href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual}{repositório
+do estudo} contém o dicionário de atributos, as versões das dependências
+e as instruções para executar \texttt{estudo\_complexidade.py} com
+Python~3.12. O programa verifica a integridade do corpus por SHA-256
+e registra os escores de teste por par e por repetição.
 
 \section{Resultados}
 
