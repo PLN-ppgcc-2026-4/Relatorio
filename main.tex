@@ -18,9 +18,9 @@ Identificação da Versão Original e Classificação Seletiva}
 \maketitle
 
 \begin{abstract}
-Replacing a difficult term with an explanation can make a sentence longer.
-We tested whether a classifier could identify the original sentence when
-simplification preserved or increased the word count. On 1,032 Brazilian
+We compared two logistic regression models for identifying the original
+sentence when simplification preserved or increased the word count.
+On 1,032 Brazilian
 Portuguese sentence pairs from PorSimplesSent, a hybrid model combining
 TF-IDF and 18 linguistic features achieved 81.52\% accuracy, compared with
 66.83\% for a model using four surface features. Across three runs on all
@@ -30,9 +30,8 @@ at a 20\% review target. Accuracy reached 89.63\% on the remaining
 \end{abstract}
 
 \begin{resumo}
-Substituir um termo difícil por uma explicação pode alongar a frase.
-Investigamos se um classificador consegue identificar a frase original
-quando a simplificação mantém ou aumenta o número de palavras.
+Comparamos dois modelos de regressão logística para identificar a frase
+original quando a simplificação mantém ou aumenta o número de palavras.
 Em 1.032 pares do PorSimplesSent, um modelo híbrido que combina TF-IDF e
 18 atributos linguísticos obteve 81,52\% de acurácia, ante 66,83\% de um
 modelo com quatro atributos de superfície. Em três execuções sobre os
@@ -128,67 +127,68 @@ pares de mais de um grupo.
 
 \section{Método}
 
-\subsection{Representação e classificação dos pares}
+\subsection{Representação dos pares}
 
-A regra de comprimento escolhe a frase com mais palavras como original.
-O modelo superficial usa a contagem de palavras, a média de letras por
-palavra, a proporção de palavras com pelo menos sete letras e a razão
-entre o número de formas distintas e o total de palavras.
+A regra de comprimento escolhe a frase mais longa como original.
+O modelo superficial usa quatro medidas: número de palavras, média de
+letras por palavra, proporção de palavras com pelo menos sete letras e
+razão entre formas distintas e total de palavras.
 
-O híbrido mantém essas quatro medidas e acrescenta seis atributos
-lexicais e oito sintáticos. Os lexicais incluem a frequência média das
-palavras e a fração de palavras ausentes da base do
-\texttt{wordfreq} \cite{speer2022wordfreq}. Os sintáticos incluem a
-distância entre cada palavra e seu núcleo e a profundidade da árvore de
-dependências, obtidas com o modelo \texttt{pt\_core\_news\_sm} do spaCy.
-O híbrido combina os 18 atributos com unigramas e bigramas ponderados
-pela frequência do termo e pelo inverso da frequência documental (TF-IDF).
+O híbrido acrescenta seis atributos lexicais do \texttt{wordfreq}
+\cite{speer2022wordfreq}, como a frequência média e a fração de palavras
+sem cobertura, e oito sintáticos extraídos com o modelo
+\texttt{pt\_core\_news\_sm} do spaCy, como a distância ao núcleo e a
+profundidade da árvore de dependências. Combina esses 18 atributos com
+unigramas e bigramas ponderados pela frequência do termo e pelo inverso
+da frequência documental (TF-IDF).
 
-Para cada modelo treinado, representamos as frases A e B pelos vetores
-$\mathbf{x}_A$ e $\mathbf{x}_B$. Uma regressão logística regularizada
-sem intercepto atribui ao par o escore
-\[
-  s(A,B) = \mathbf{w}^{\mathsf{T}}(\mathbf{x}_A-\mathbf{x}_B).
-\]
-Cada par entra no treino nas duas ordens, com rótulos opostos.
-Como $s(B,A)=-s(A,B)$, inverter a ordem preserva a escolha da frase.
-Um escore positivo favorece A, um negativo favorece B e zero indica empate.
+\subsection{Classificação por regressão logística}
+
+Ajustamos uma regressão logística sem intercepto para cada representação,
+superficial e híbrida. Treinamos com ambas as ordens do par, com $y=1$
+quando A é a original e $y=0$ quando B é a original. Com os pesos aprendidos $\mathbf{w}$,
+calculamos o escore a partir da diferença entre os vetores de atributos
+\begin{equation}
+  \mathbf{d}=\mathbf{x}_A-\mathbf{x}_B, \qquad
+  s(A,B)=\mathbf{w}^{\mathsf{T}}\mathbf{d}.
+\end{equation}
+A probabilidade estimada de A ser a original é
+\begin{equation}
+  \widehat{P}(y=1\mid\mathbf{d})=\frac{1}{1+\exp(-s(A,B))}.
+\end{equation}
+O código usa diretamente o escore. Seu sinal favorece A se positivo e B
+se negativo, com empate em zero. Inverter a ordem inverte o sinal, pois
+$s(B,A)=-s(A,B)$. Usamos o otimizador \texttt{liblinear}
+\cite{fan2008liblinear} do scikit-learn~1.8.0 com regularização $L_2$,
+limite de 3.000 iterações, tolerância de $10^{-6}$ e semente 42.
 
 \subsection{Validação por documento e estimativa do ganho}
 
-Usamos validação cruzada aninhada com cinco partições externas e três
-repetições com sementes distintas. Agrupamos documentos que compartilham
-frases normalizadas e mantivemos as duas ordens de cada par na mesma
-partição. Com isso, uma frase repetida em documentos distintos permanece
-de um único lado da divisão entre treino e teste.
+Repetimos a validação cruzada aninhada com três sementes e cinco partições
+externas. Para evitar sobreposição entre treino e teste, mantivemos juntos
+os documentos com frases normalizadas em comum e as duas ordens de cada par.
 
-Em cada rodada, reservamos uma partição para teste e dividimos as outras
-quatro em três partições internas para selecionar o parâmetro de
-regularização $C \in \{0{,}01,\,0{,}1,\,1,\,10\}$. Ajustamos o vocabulário,
-os pesos de frequência documental e as escalas numéricas apenas nos dados
-de treino de cada divisão. Avaliamos os modelos nos mesmos pares de teste
-e estratificamos as previsões pela variação no número de palavras.
+Em cada rodada, reservamos uma partição para teste e dividimos o treino
+em três partições internas para selecionar $C \in \{0{,}01,\,0{,}1,\,1,\,10\}$,
+o inverso da intensidade da regularização. Ajustamos vocabulário, IDF e
+escalas numéricas apenas no treino de cada divisão. Comparamos os modelos
+nos mesmos pares de teste por variação no número de palavras.
 
-Atribuímos um ponto a cada acerto, meio ponto a cada empate e zero a cada
-erro. Para cada par, calculamos a média das três repetições e a diferença
-entre as médias do híbrido e do superficial. Estimamos o intervalo de
-confiança (IC) de 95\% para o ganho médio pelos percentis 2,5 e 97,5 de
-2.000 reamostragens de grupos de documentos com reposição. A reamostragem
-preserva o pareamento entre modelos. O intervalo é condicional às
-previsões obtidas, pois mantivemos os modelos fixos.
+Atribuímos um ponto por acerto, meio por empate e zero por erro.
+Para cada par, subtraímos a média do superficial da média do híbrido
+nas três repetições. Estimamos o intervalo de confiança (IC) de 95\%
+do ganho médio pelos percentis 2,5 e 97,5 de 2.000 reamostragens pareadas
+de grupos de documentos com reposição. Sem retreino, o intervalo é
+condicional às previsões obtidas.
 
 \subsection{Triagem para revisão}
 
-Na classificação seletiva, a cobertura indica a proporção de casos em que
-o modelo toma uma decisão automática \cite{el-yaniv2010selective}.
-Encaminhamos para revisão os pares com $|s(A,B)| \leq \tau$. A magnitude
-do escore ordena os pares pela força da preferência do modelo, sem
-expressar uma probabilidade calibrada de acerto.
-
-Para cada divisão externa, usamos os percentis 10 e 20 de $|s|$ na
-validação interna com o valor selecionado de $C$. Cada percentil definiu
-um limiar $\tau$ antes da avaliação no teste. Por isso, a proporção
-observada de encaminhamentos pode diferir do alvo.
+A cobertura é a fração de decisões automáticas \cite{el-yaniv2010selective}.
+Encaminhamos para revisão os pares com $|s(A,B)|\leq\tau$. A magnitude do
+escore indica a força da preferência, sem estimar a probabilidade de acerto.
+Em cada divisão externa, fixamos os dois limiares nos percentis 10 e 20 de
+$|s|$ da validação interna com o valor selecionado de $C$. A proporção
+encaminhada no teste pode, portanto, diferir do alvo.
 
 \subsection{Protótipo e reprodução}
 
@@ -307,22 +307,20 @@ desconhecido.
 
 \section{Conclusão}
 
-Quando a simplificação preservou ou aumentou o número de palavras, o
-híbrido identificou a original com 81,52\% de acurácia, um ganho de
-14,70 pontos percentuais sobre o modelo superficial. No conjunto completo,
-o alvo de revisão de 20\% manteve 79,50\% das previsões sob decisão
-automática, com 89,63\% de acurácia. Para avaliar a utilidade da triagem
-em um acervo independente, propomos medir o tempo de revisão e a
-proporção de erros que persistem após a intervenção humana.
+Nos pares em que a simplificação manteve ou aumentou a contagem de palavras,
+a regressão logística híbrida atingiu 81,52\% de acurácia, 14,70 pontos
+percentuais acima do modelo superficial. No conjunto completo, o alvo de
+20\% resultou em 79,50\% de cobertura e 89,63\% de acurácia nas decisões
+automáticas. Propomos medir em outro acervo o tempo de revisão e os
+erros restantes após a intervenção humana.
 
 \section{Uso de ferramentas de IA}
 
-A equipe utilizou o ChatGPT na busca de artigos, na organização das
-referências, na redação e revisão do texto e na preparação da apresentação.
-A ferramenta também auxiliou na definição do protocolo, na implementação
-e nos testes do piloto e do protótipo, no cálculo das métricas, na análise
-dos resultados e na consolidação das fichas. O ChatGPT não participa da
-classificação dos pares.
+O ChatGPT auxiliou na busca bibliográfica, na organização das referências,
+na redação, na revisão e na apresentação. Também apoiou a definição do
+protocolo, a implementação e os testes do piloto e do protótipo, o cálculo
+das métricas, a análise dos resultados e a consolidação das fichas.
+O ChatGPT não participa da classificação dos pares.
 
 \bibliographystyle{sbc}
 \bibliography{sbc-template}
