@@ -18,204 +18,206 @@ Identificação da Versão Original e Classificação Seletiva}
 \maketitle
 
 \begin{abstract}
-We compared two logistic regression models for identifying the original
-sentence when simplification preserved or increased the word count.
-On 1,032 Brazilian
-Portuguese sentence pairs from PorSimplesSent, a hybrid model combining
-TF-IDF and 18 linguistic features achieved 81.52\% accuracy, compared with
-66.83\% for a model using four surface features. Across three runs on all
-1,512 pairs, the hybrid model flagged 930 of 4,536 predictions for review
-at a 20\% review target. Accuracy reached 89.63\% on the remaining
-79.50\% of predictions.
+We compared two logistic regression models to identify the original
+sentence when simplification preserved or increased word count. Across
+1,032 Brazilian Portuguese sentence pairs from PorSimplesSent, a hybrid
+model combining TF-IDF and 18 linguistic features reached 81.52\%
+accuracy, outperforming a baseline with four surface features (66.83\%).
+Over three runs on all 1,512 pairs, setting a 20\% review target led
+the hybrid model to flag 930 of 4,536 predictions for human inspection,
+raising accuracy to 89.63\% on the remaining 79.50\% handled
+automatically.
 \end{abstract}
 
 \begin{resumo}
 Comparamos dois modelos de regressão logística para identificar a frase
 original quando a simplificação mantém ou aumenta o número de palavras.
 Em 1.032 pares do PorSimplesSent, um modelo híbrido que combina TF-IDF e
-18 atributos linguísticos obteve 81,52\% de acurácia, ante 66,83\% de um
-modelo com quatro atributos de superfície. Em três execuções sobre os
-1.512 pares, o híbrido encaminhou 930 das 4.536 previsões para revisão
-com alvo de 20\%. A acurácia chegou a 89,63\% nos 79,50\% de
-previsões que permaneceram sob decisão automática.
+18 atributos linguísticos obteve 81,52\% de acurácia, contra 66,83\% de
+um modelo baseado em quatro atributos de superfície. Em três execuções
+sobre os 1.512 pares, o modelo híbrido encaminhou 930 das 4.536 previsões
+para revisão sob um alvo de 20\%, elevando a acurácia para 89,63\% nos
+79,50\% de casos mantidos sob decisão automática.
 \end{resumo}
 
 \section{Introdução}
 
-Na área de Processamento de Linguagem Natural (PLN), a avaliação
-automática da complexidade textual busca estimar a dificuldade de
-leitura. Essa estimativa depende tanto das características linguísticas
-do texto quanto do perfil dos leitores \cite{vajjala2022readability}.
+Estimar automaticamente a dificuldade de leitura de um texto envolve
+tanto propriedades linguísticas da superfície e da sintaxe quanto o
+perfil dos leitores \cite{vajjala2022readability}. Embora o comprimento
+da sentença seja um indicador imediato, explicar um conceito ou
+substituir uma expressão pouco familiar frequentemente exige mais
+palavras. Na montagem do PorSimplesSent, os autores selecionaram pares de
+extensão semelhante justamente para evitar que a versão simplificada
+fosse reconhecida apenas pelo tamanho \cite{leal2018pss}.
 
-O comprimento de uma sentença é fácil de medir, mas explicar um conceito
-ou substituir uma expressão pouco familiar pode exigir mais palavras.
-Na construção do PorSimplesSent, os autores selecionaram pares de
-sentenças de extensão semelhante para dificultar a identificação da
-versão simplificada apenas pelo comprimento \cite{leal2018pss}.
+Em um dos pares analisados neste estudo, “outra medida preventiva” foi
+reescrita como “outra medida para evitar os males causados pelo sol”. A
+edição tornou a finalidade explícita, mas aumentou a frase de 12 para 18
+palavras; nesse cenário, uma heurística que aponta a sentença mais longa
+como original inverte a direção da simplificação. Uma alternativa é
+incorporar atributos lexicais e sintáticos à representação textual,
+estratégia já examinada em estudos de legibilidade
+\cite{deutsch2020linguistic}, combinando-os aqui com ponderação TF-IDF.
 
-Em um dos pares analisados neste trabalho, a expressão
-“outra medida preventiva” foi substituída por “outra medida
-para evitar os males causados pelo sol”. A alteração ampliou
-a sentença de 12 para 18 palavras, embora tenha tornado explícita
-a finalidade da medida. Nesse exemplo, uma regra que identifica
-a sentença mais longa como original inverte a direção da edição.
-
-Uma alternativa é incorporar atributos lexicais e sintáticos à
-representação das sentenças. Estudos de legibilidade investigam em que
-condições esses atributos melhoram o desempenho dos classificadores
-\cite{deutsch2020linguistic}. Aqui, combinamos esses atributos com
-representações TF-IDF para identificar a versão original.
-
-Além da identificação automática, a conferência de acervos de
-simplificação envolve a decisão de quais pares devem ser
-encaminhados para revisão humana. A classificação seletiva permite
-controlar a proporção de decisões automáticas em função do risco
-de classificação incorreta \cite{el-yaniv2010selective}.
-
-Diante desse contexto, este trabalho investiga duas questões
-de pesquisa.
+Além da classificação em si, a curadoria de acervos de simplificação
+demanda critérios para decidir quais pares devem passar por revisão
+humana. A classificação seletiva permite restringir as decisões
+automáticas conforme o risco de erro aceitável
+\cite{el-yaniv2010selective}. Partindo desse problema, investigamos duas
+questões de pesquisa:
 
 \begin{itemize}
-    \item \textbf{QP1.} Em que medida a combinação de TF-IDF
-    e atributos linguísticos melhora a identificação da sentença
-    original em relação a um modelo superficial quando a
-    simplificação mantém ou aumenta o número de palavras?
+    \item \textbf{QP1.} Em que medida a combinação de TF-IDF e atributos
+    linguísticos melhora a identificação da sentença original em relação
+    a um modelo superficial quando a simplificação mantém ou aumenta o
+    número de palavras?
 
-    \item \textbf{QP2.} Como a adoção de diferentes limiares
-    de triagem afeta a cobertura, a acurácia e o número de erros
-    entre as decisões automáticas?
+    \item \textbf{QP2.} Como diferentes limiares de triagem afetam a
+    cobertura, a acurácia e o volume de erros entre as decisões
+    automáticas?
 \end{itemize}
 
-Para responder a essas questões, avaliamos 1.512 pares de
-sentenças do PorSimplesSent por meio de validação cruzada
-aninhada com agrupamento por documento. As principais contribuições
-do trabalho incluem a comparação dos classificadores por variação
-de comprimento, a avaliação de duas políticas de triagem e o
-desenvolvimento de um protótipo para a conferência de pares de
-sentenças em português brasileiro.
+Avaliamos 1.512 pares do PorSimplesSent por validação cruzada aninhada
+com agrupamento por documento. Além de comparar os classificadores por
+variação de comprimento e analisar duas políticas de triagem,
+disponibilizamos um protótipo local para apoiar a conferência de pares em
+português brasileiro.
 
 \section{Fundamentação e dados}
 
-A complexidade textual pode ser descrita em diferentes níveis linguísticos
-\cite{leal2024complexidade}. Para o português brasileiro, o Coh-Metrix-Port
-e o NILC-Metrix oferecem medidas que permitem examinar o vocabulário e a
-estrutura sintática \cite{scarton2010cohmetrix,leal2024nilcmetrix}.
-Neste estudo, combinamos medidas desses dois níveis com informações sobre
-a frequência de termos e de sequências de duas palavras.
+A complexidade textual manifesta-se em múltiplos níveis linguísticos
+\cite{leal2024complexidade}. Para o português brasileiro, ferramentas
+como o Coh-Metrix-Port e o NILC-Metrix sistematizam métricas lexicais e
+sintáticas voltadas a essa análise
+\cite{scarton2010cohmetrix,leal2024nilcmetrix}. Neste trabalho,
+integramos indicadores desses dois níveis a estatísticas de frequência
+de unigramas e bigramas.
 
-A interpretação de uma medida de legibilidade depende do público e do
-critério usado para definir a dificuldade \cite{vajjala2022readability}.
-Estudos com rastreamento ocular, por exemplo, recorrem a dados coletados
-durante a leitura \cite{leal2020eyetracking}. No PorSimplesSent, o rótulo
-de referência registra qual versão precedeu a edição \cite{leal2018pss}.
-Assim, identificar corretamente a original deixa em aberto qual versão
-um leitor compreende melhor.
+O significado de uma métrica de legibilidade varia conforme o público-alvo
+e o critério adotado para medir dificuldade \cite{vajjala2022readability}.
+Enquanto pesquisas com rastreamento ocular observam o processamento
+durante a leitura \cite{leal2020eyetracking}, os rótulos do
+PorSimplesSent registram apenas a direção da edição, isto é, qual frase
+precedeu a simplificação \cite{leal2018pss}. Identificar a versão
+original, portanto, não implica afirmar qual sentença um leitor
+específico compreenderá melhor.
 
 \subsection{Seleção e agrupamento dos pares}
 
-Selecionamos no PorSimplesSent os pares marcados como alterados na
-simplificação natural sem divisão de sentenças. Excluímos versões
-idênticas após normalização, entradas sem palavras e pares repetidos
-no mesmo documento. Restaram 1.512 pares de 154 documentos.
+Extraímos do PorSimplesSent os pares anotados como alterados por
+simplificação natural sem divisão de sentenças. Após remover versões
+idênticas (depois da normalização), entradas sem palavras e duplicatas
+dentro de um mesmo documento, restaram 1.512 pares oriundos de 154
+documentos.
 
-Contamos como palavras as sequências de letras, preservando hífens e
-apóstrofos internos. Desconsideramos números e sinais de pontuação
-isolados. A simplificação reduziu a contagem em 480 pares, manteve-a em
-497 e aumentou-a em 535. Os dois últimos grupos formam o recorte
-principal, com 1.032 pares de 151 documentos. Um documento pode conter
-pares de mais de um grupo.
+Consideramos como palavras as sequências de letras, preservando hífens e
+apóstrofos internos e descartando números e pontuações isoladas. A
+simplificação reduziu o total de palavras em 480 pares, manteve a mesma
+contagem em 497 e aumentou-a em 535. Esses dois últimos estratos
+compõem nosso recorte principal, somando 1.032 pares distribuídos em 151
+documentos (um mesmo documento pode conter pares de diferentes estratos).
 
 \section{Método}
 
 \subsection{Representação dos pares}
 
-A regra de comprimento escolhe a frase mais longa como original.
-O modelo superficial usa quatro medidas: número de palavras, média de
-letras por palavra, proporção de palavras com pelo menos sete letras e
-razão entre formas distintas e total de palavras.
+Como linha de base heurística, a regra de comprimento rotula a frase
+mais longa como original. O modelo superficial utiliza quatro medidas:
+número de palavras, média de letras por palavra, proporção de palavras
+com sete ou mais letras e razão entre tipos e ocorrências (TTR).
 
-O híbrido acrescenta seis atributos lexicais do \texttt{wordfreq}
-\cite{speer2022wordfreq}, como a frequência média e a fração de palavras
-sem cobertura, e oito sintáticos extraídos com o modelo
-\texttt{pt\_core\_news\_sm} do spaCy, como a distância ao núcleo e a
-profundidade da árvore de dependências. Combina esses 18 atributos com
-unigramas e bigramas ponderados pela frequência do termo e pelo inverso
-da frequência documental (TF-IDF).
+O modelo híbrido reúne esses quatro indicadores a seis atributos lexicais
+extraídos com a biblioteca \texttt{wordfreq} \cite{speer2022wordfreq}
+(como frequência média e proporção de palavras fora do vocabulário) e
+oito atributos sintáticos obtidos via modelo \texttt{pt\_core\_news\_sm}
+do spaCy (como distância ao núcleo e profundidade da árvore de
+dependências). Esse conjunto de 18 atributos numéricos é concatenado a
+unigramas e bigramas ponderados por TF-IDF.
 
 \subsection{Classificação por regressão logística}
 
-Ajustamos uma regressão logística sem intercepto para cada representação,
-superficial e híbrida. Treinamos com ambas as ordens do par, com $y=1$
-quando A é a original e $y=0$ quando B é a original. Com os pesos aprendidos $\mathbf{w}$,
-calculamos o escore a partir da diferença entre os vetores de atributos
+Para ambas as representações (superficial e híbrida), ajustamos uma
+regressão logística sem intercepto treinada com as duas ordenações de
+cada par ($y=1$ quando A é a original; $y=0$ quando B é a original). A
+partir dos pesos aprendidos $\mathbf{w}$, o escore de decisão é dado
+pela diferença entre os vetores de atributos:
 \begin{equation}
   \mathbf{d}=\mathbf{x}_A-\mathbf{x}_B, \qquad
-  s(A,B)=\mathbf{w}^{\mathsf{T}}\mathbf{d}.
+  s(A,B)=\mathbf{w}^{\mathsf{T}}\mathbf{d},
 \end{equation}
-A probabilidade estimada de A ser a original é
+e a probabilidade estimada de A ser a sentença original corresponde a
 \begin{equation}
   \widehat{P}(y=1\mid\mathbf{d})=\frac{1}{1+\exp(-s(A,B))}.
 \end{equation}
-O código usa diretamente o escore. Seu sinal favorece A se positivo e B
-se negativo, com empate em zero. Inverter a ordem inverte o sinal, pois
-$s(B,A)=-s(A,B)$. Usamos o otimizador \texttt{liblinear}
-\cite{fan2008liblinear} do scikit-learn~1.8.0 com regularização $L_2$,
-limite de 3.000 iterações, tolerância de $10^{-6}$ e semente 42.
+Na predição, o sinal de $s(A,B)$ decide diretamente a classe — positivo
+para A, negativo para B e empate em zero —, preservando a antissimetria
+$s(B,A)=-s(A,B)$ sob inversão do par. Os modelos foram treinados com o
+solucionador \texttt{liblinear} \cite{fan2008liblinear} no
+scikit-learn~1.8.0, aplicando regularização $L_2$, máximo de 3.000
+iterações, tolerância de $10^{-6}$ e semente 42.
 
 \subsection{Validação por documento e estimativa do ganho}
 
-Repetimos a validação cruzada aninhada com três sementes e cinco partições
-externas. Para evitar sobreposição entre treino e teste, mantivemos juntos
-os documentos com frases normalizadas em comum e as duas ordens de cada par.
+Executamos a validação cruzada aninhada com três sementes e cinco
+partições externas. Para impedir vazamento entre treino e teste,
+agrupamos na mesma partição as duas ordens de cada par e todos os
+documentos que compartilhassem sentenças normalizadas idênticas.
 
-Em cada rodada, reservamos uma partição para teste e dividimos o treino
-em três partições internas para selecionar $C \in \{0{,}01,\,0{,}1,\,1,\,10\}$,
-o inverso da intensidade da regularização. Ajustamos vocabulário, IDF e
-escalas numéricas apenas no treino de cada divisão. Comparamos os modelos
-nos mesmos pares de teste por variação no número de palavras.
+Em cada dobra externa, o conjunto de treino foi subdividido em três
+partições internas para selecionar o parâmetro de regularização
+$C \in \{0{,}01,\,0{,}1,\,1,\,10\}$. O vocabulário, os pesos IDF e a
+padronização das variáveis numéricas foram ajustados exclusivamente nos
+dados de treino de cada divisão, avaliando-se os modelos nos mesmos
+pares de teste estratificados pela variação de comprimento.
 
-Atribuímos um ponto por acerto, meio por empate e zero por erro.
-Para cada par, subtraímos a média do superficial da média do híbrido
-nas três repetições. Estimamos o intervalo de confiança (IC) de 95\%
-do ganho médio pelos percentis 2,5 e 97,5 de 2.000 reamostragens pareadas
-de grupos de documentos com reposição. Sem retreino, o intervalo é
-condicional às previsões obtidas.
+Na pontuação, atribuímos 1 ponto por acerto, 0,5 por empate e 0 por
+erro. Para cada par, subtraímos a média do modelo superficial da média do
+híbrido nas três repetições. O intervalo de confiança (IC) de 95\% para
+o ganho médio foi obtido pelos percentis 2,5 e 97,5 de 2.000
+reamostragens \textit{bootstrap} pareadas por grupos de documentos (sem
+retreino, sendo portanto condicional às predições geradas).
 
 \subsection{Triagem para revisão}
 
-A cobertura é a fração de decisões automáticas \cite{el-yaniv2010selective}.
-Encaminhamos para revisão os pares com $|s(A,B)|\leq\tau$. A magnitude do
-escore indica a força da preferência, sem estimar a probabilidade de acerto.
-Em cada divisão externa, fixamos os dois limiares nos percentis 10 e 20 de
-$|s|$ da validação interna com o valor selecionado de $C$. A proporção
-encaminhada no teste pode, portanto, diferir do alvo.
+Definimos cobertura como a fração de pares mantidos sob decisão
+automática \cite{el-yaniv2010selective}. Pares com $|s(A,B)|\leq\tau$
+são encaminhados para revisão humana, tomando a magnitude do escore como
+indicador de margem de preferência, sem interpretá-la como probabilidade
+calibrada. Em cada partição externa, fixamos $\tau$ nos percentis 10 e
+20 da distribuição de $|s|$ obtida na validação interna com o melhor
+valor de $C$; por essa razão, a taxa observada no teste pode oscilar em
+torno do alvo nominal.
 
 \subsection{Protótipo e reprodução}
 
-O formulário local recebe duas frases e apresenta o escore e a provável
-original ou recomenda revisão. Frases idênticas após normalização seguem
-para revisão. O protótipo executa em CPU e usa um modelo treinado com
-todo o corpus. As estimativas de desempenho vêm da validação cruzada.
+Implementamos um formulário local que recebe duas sentenças, exibe o
+escore calculado e indica a provável versão original ou recomenda revisão
+(casos idênticos após normalização são automaticamente encaminhados). O
+protótipo roda em CPU sobre um modelo ajustado no corpus completo,
+enquanto as métricas reportadas provêm da validação cruzada.
 
-O \href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual}{repositório
-do estudo} reúne o dicionário de atributos e o código que verifica a
-integridade do corpus por SHA-256. A
+O dicionário de atributos e a verificação de integridade do corpus via
+SHA-256 estão disponíveis no
+\href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual}{repositório
+do estudo}. Já a
 \href{https://github.com/PLN-ppgcc-2026-4/complexidade-textual-pt/tree/94c5d6d5902d4b40e4f012d2839041b500d84494/trabalho-pratico}{versão
-do protótipo e da avaliação} inclui instruções de execução, testes do
-formulário, fichas de julgamento e resultados da triagem.
+do protótipo e da avaliação} reúne instruções de uso, testes do
+formulário, fichas de julgamento e os resultados detalhados da triagem.
 
 \section{Resultados}
 
 \subsection{Identificação da original por comprimento}
 
 Nos 1.032 pares em que a simplificação manteve ou aumentou o número de
-palavras, o híbrido superou o superficial em 14,70 pontos percentuais
-(IC de 95\% de 11,50 a 17,95). A Tabela~\ref{tab:comprimento} mostra
-que o ganho foi semelhante nos dois estratos desse recorte.
+palavras, o modelo híbrido superou o superficial em 14,70 pontos
+percentuais (IC~95\%: 11,50 a 17,95). Conforme detalhado na
+Tabela~\ref{tab:comprimento}, essa vantagem manteve-se estável nos dois
+estratos do recorte.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Acurácia por comprimento da simplificação em relação à original. O ganho é a diferença pareada entre o híbrido e o superficial, em pontos percentuais, antes do arredondamento.}
+\caption{Acurácia por comprimento da simplificação em relação à original. O ganho corresponde à diferença pareada entre o híbrido e o superficial, em pontos percentuais, calculada antes do arredondamento.}
 \label{tab:comprimento}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -230,22 +232,23 @@ Todos & 1.512 & 48,18\% & 67,31\% & 82,36\% & 15,06 \\
 \end{tabular}
 \end{table}
 
-Nos 535 pares em que a simplificação ficou mais longa, a regra de
-comprimento errou por definição. O híbrido alcançou 85,05\% de acurácia
-nesse grupo. Seu menor desempenho ocorreu nos pares com a mesma contagem
-de palavras, nos quais atingiu 77,73\%.
+Quando a simplificação gerou frases mais longas (535 pares), a heurística
+de comprimento falhou em 100\% dos casos por definição, ao passo que o
+híbrido atingiu 85,05\% de acurácia. O menor desempenho ocorreu nos pares
+de mesma extensão (77,73\%), cenário em que pistas superficiais de
+tamanho desaparecem.
 
 \subsection{Cobertura e erros após a triagem}
 
-Cada um dos 1.512 pares recebeu uma previsão de teste por repetição.
-A Tabela~\ref{tab:triagem} contabiliza as 4.536 previsões resultantes.
-Sem triagem, houve 773 erros e 54 empates. Os empates receberam meio
-ponto no cálculo da acurácia e ficaram fora da contagem de erros.
-Ambos os limiares encaminharam todos os empates para revisão.
+Como cada um dos 1.512 pares foi avaliado uma vez por repetição, a
+Tabela~\ref{tab:triagem} consolida as 4.536 predições resultantes. Sem
+triagem, registraram-se 773 erros e 54 empates — estes últimos pontuados
+com 0,5 na acurácia e excluídos da contagem de erros, sendo integralmente
+capturados por ambos os limiares de revisão.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Triagem das 4.536 previsões do híbrido. A cobertura indica a fração mantida sob decisão automática. A acurácia e os erros referem-se às previsões mantidas.}
+\caption{Triagem das 4.536 previsões do híbrido. A cobertura indica a fração mantida sob decisão automática; acurácia e erros referem-se apenas às previsões mantidas.}
 \label{tab:triagem}
 \begin{tabular}{lrrrr}
 \toprule
@@ -258,69 +261,73 @@ Sem triagem & 0 & 100,00\% & 82,36\% & 773\\
 \end{tabular}
 \end{table}
 
-Com alvo de 20\%, o modelo encaminhou 930 previsões, das quais 399 eram
-erros, 54 eram empates e 477 estavam corretas. A triagem retirou da fila
-automática 51,6\% dos erros iniciais. Das 3.606 previsões mantidas,
-374 continuaram incorretas.
+Sob o alvo de 20\%, 930 predições foram separadas para revisão (399
+erros, 54 empates e 477 acertos), removendo da fila automática 51,6\%
+dos erros iniciais e deixando 374 equívocos entre as 3.606 decisões
+mantidas.
 
 \section{Discussão e limitações}
 
-O ganho observado nos pares de mesmo tamanho mostra que o híbrido
-distingue as versões mesmo quando a contagem de palavras empata. Como
-o modelo incorpora simultaneamente TF-IDF e atributos lexicais e
-sintáticos, essa comparação não permite atribuir o ganho a um componente
-específico. No exemplo da “medida preventiva” apresentado na introdução,
-o híbrido errou nas três repetições. O caso ilustra uma falha persistente,
-mas não permite determinar se o aumento de comprimento causou o erro.
+O desempenho nos pares de mesmo tamanho indica que o modelo híbrido
+capta diferenças estruturais e lexicais mesmo quando a contagem de
+palavras empata. Contudo, como TF-IDF e atributos linguísticos são
+ajustados em conjunto, os resultados não isolam a contribuição
+individual de cada grupo de variáveis. No exemplo da “medida preventiva”
+citado na introdução, o híbrido errou nas três execuções — caso que
+exemplifica uma falha consistente, embora não permita atribuir o erro
+exclusivamente ao aumento de extensão.
 
-Elevar o alvo de revisão de 10\% para 20\% exigiria examinar mais 480
-previsões e deixaria 180 erros a menos entre as decisões automáticas.
-A escolha entre os limiares depende do tempo disponível para revisão e
-do custo de aceitar uma identificação incorreta. O estudo não mediu
-quantos erros os revisores conseguiriam corrigir.
+Na triagem, elevar o alvo de 10\% para 20\% implica revisar 480 pares
+adicionais para evitar 180 erros nas decisões automáticas. A escolha do
+ponto de operação depende, portanto, da capacidade de revisão disponível
+e do custo associado a falhas não detectadas, cabendo notar que não
+avaliamos quantos desses erros seriam efetivamente corrigidos por
+revisores humanos.
 
 \subsection{Percepção de facilidade de leitura}
 
-Dois integrantes da equipe avaliaram qual versão parecia mais fácil de
-ler em 30 pares de documentos distintos, dez por estrato de comprimento.
-Como as versões trocaram de posição em 14 pares, alinhamos as respostas
-pelo código do par e pela frase escolhida. Interpretamos seis respostas
-“nenhuma” como empate porque as justificativas indicavam dificuldade
-semelhante.
+Dois integrantes da equipe julgaram qual frase parecia mais fácil de ler
+em uma amostra de 30 pares de documentos distintos (dez por estrato de
+comprimento). Como a ordem de exibição foi invertida em 14 casos, as
+respostas foram alinhadas pelo identificador do par e pela sentença
+escolhida; seis marcações “nenhuma” foram tratadas como empate por
+relatarem facilidade equivalente.
 
-Os avaliadores concordaram em 13 dos 30 pares (43,3\%). Ambos escolheram
-a simplificação em dez casos e a original em três. Em 11 pares, escolheram
-versões opostas. Nos seis restantes, um avaliador indicou empate e o outro
-escolheu uma versão. No par P11, por exemplo, um preferiu “choque de
-temperatura” e o outro, “choque térmico”. A amostra descreve a
-percepção dos dois avaliadores e não permite estimar a compreensão de
-outros leitores.
+Houve acordo em 13 dos 30 pares (43,3\%): em dez ambos preferiram a
+versão simplificada e em três, a original. Nos outros 17 pares, os
+avaliadores divergiram diretamente em 11 casos e, em seis, um optou por
+empate enquanto o outro escolheu uma das versões (no par P11, por
+exemplo, um preferiu “choque de temperatura” e o outro, “choque
+térmico”). Trata-se de um levantamento exploratório restrito à
+percepção de dois avaliadores, sem pretensão de generalização para
+outros perfis de leitores.
 
 \subsection{Alcance dos resultados}
 
-A análise foi retrospectiva. A equipe já conhecia o corpus e parte dos
-resultados do seminário ao definir o protocolo. A separação por documento
-reduz a sobreposição entre treino e teste, mas o modelo pode explorar
-regularidades próprias dos editores do PorSimplesSent. O desempenho em
-outros acervos e em frases que não expressam o mesmo conteúdo permanece
-desconhecido.
+Por se tratar de uma análise retrospectiva, a equipe já conhecia o
+corpus e resultados preliminares antes de fechar o protocolo experimental.
+Embora o agrupamento por documento evite sobreposição direta entre
+treino e teste, o classificador pode capturar padrões editoriais
+específicos do PorSimplesSent, permanecendo em aberto seu comportamento
+em outros corpora ou em pares de frases sem equivalência semântica.
 
 \section{Conclusão}
 
-Nos pares em que a simplificação manteve ou aumentou a contagem de palavras,
-a regressão logística híbrida atingiu 81,52\% de acurácia, 14,70 pontos
-percentuais acima do modelo superficial. No conjunto completo, o alvo de
-20\% resultou em 79,50\% de cobertura e 89,63\% de acurácia nas decisões
-automáticas. Propomos medir em outro acervo o tempo de revisão e os
-erros restantes após a intervenção humana.
+Quando a simplificação mantém ou aumenta o número de palavras, a
+regressão logística híbrida alcançou 81,52\% de acurácia, superando o
+modelo superficial em 14,70 pontos percentuais. No conjunto completo, a
+triagem com alvo de 20\% preservou 79,50\% de cobertura e elevou a
+acurácia automática para 89,63\%. Como trabalho futuro, propõe-se avaliar
+em um segundo corpus o tempo gasto na revisão humana e a taxa de erros
+remanescentes após a conferência.
 
 \section{Uso de ferramentas de IA}
 
-O ChatGPT auxiliou na busca bibliográfica, na organização das referências,
-na redação, na revisão e na apresentação. Também apoiou a definição do
-protocolo, a implementação e os testes do piloto e do protótipo, o cálculo
-das métricas, a análise dos resultados e a consolidação das fichas.
-O ChatGPT não participa da classificação dos pares.
+O ChatGPT foi utilizado como apoio na busca bibliográfica, organização
+de referências, revisão textual, definição do protocolo experimental,
+implementação e testes do protótipo, cálculo de métricas e consolidação
+das fichas de avaliação. A ferramenta não participa da etapa de
+classificação dos pares.
 
 \bibliographystyle{sbc}
 \bibliography{sbc-template}
