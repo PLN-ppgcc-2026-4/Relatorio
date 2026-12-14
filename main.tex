@@ -137,25 +137,25 @@ unigramas e bigramas ponderados por TF-IDF.
 
 \subsection{Classificação por regressão logística}
 
-Para ambas as representações (superficial e híbrida), ajustamos uma
-regressão logística sem intercepto treinada com as duas ordenações de
-cada par ($y=1$ quando A é a original; $y=0$ quando B é a original). A
-partir dos pesos aprendidos $\mathbf{w}$, o escore de decisão é dado
-pela diferença entre os vetores de atributos:
+Para cada representação, superficial e híbrida, ajustamos uma regressão
+logística sem intercepto. Usamos as duas ordens de cada par no treino,
+com $y=1$ quando A é a original e $y=0$ quando B é a original. O escore
+é o produto escalar entre os pesos aprendidos $\mathbf{w}$ e a diferença
+$\mathbf{d}$ entre os vetores de atributos das sentenças.
 \begin{equation}
   \mathbf{d}=\mathbf{x}_A-\mathbf{x}_B, \qquad
-  s(A,B)=\mathbf{w}^{\mathsf{T}}\mathbf{d},
+  s(A,B)=\mathbf{w}^{\mathsf{T}}\mathbf{d}.
 \end{equation}
-e a probabilidade estimada de A ser a sentença original corresponde a
+A probabilidade estimada de A ser a sentença original corresponde a
 \begin{equation}
   \widehat{P}(y=1\mid\mathbf{d})=\frac{1}{1+\exp(-s(A,B))}.
 \end{equation}
-Na predição, o sinal de $s(A,B)$ decide diretamente a classe — positivo
-para A, negativo para B e empate em zero —, preservando a antissimetria
-$s(B,A)=-s(A,B)$ sob inversão do par. Os modelos foram treinados com o
-solucionador \texttt{liblinear} \cite{fan2008liblinear} no
-scikit-learn~1.8.0, aplicando regularização $L_2$, máximo de 3.000
-iterações, tolerância de $10^{-6}$ e semente 42.
+O modelo escolhe A se $s(A,B)>0$ e B se $s(A,B)<0$. Zero indica empate.
+Como não há intercepto, trocar a ordem das sentenças inverte o sinal
+do escore, $s(B,A)=-s(A,B)$, sem alterar a sentença escolhida.
+Usamos o solucionador \texttt{liblinear} \cite{fan2008liblinear} do
+scikit-learn~1.8.0 com regularização $L_2$, limite de 3.000 iterações,
+tolerância de $10^{-6}$ e semente 42.
 
 \subsection{Validação por documento e estimativa do ganho}
 
@@ -164,12 +164,12 @@ partições externas. Para impedir vazamento entre treino e teste,
 agrupamos na mesma partição as duas ordens de cada par e todos os
 documentos que compartilhassem sentenças normalizadas idênticas.
 
-Em cada dobra externa, o conjunto de treino foi subdividido em três
-partições internas para selecionar o parâmetro de regularização
-$C \in \{0{,}01,\,0{,}1,\,1,\,10\}$. O vocabulário, os pesos IDF e a
-padronização das variáveis numéricas foram ajustados exclusivamente nos
-dados de treino de cada divisão, avaliando-se os modelos nos mesmos
-pares de teste estratificados pela variação de comprimento.
+Em cada divisão externa, usamos três partições internas de treino para
+selecionar $C \in \{0{,}01,\,0{,}1,\,1,\,10\}$, o inverso da intensidade
+da regularização. Ajustamos o vocabulário, os pesos IDF e as escalas dos
+atributos numéricos apenas no treino de cada divisão. Avaliamos os modelos
+nos mesmos pares de teste e agrupamos os resultados por variação de
+comprimento.
 
 Na pontuação, atribuímos 1 ponto por acerto, 0,5 por empate e 0 por
 erro. Para cada par, subtraímos a média do modelo superficial da média do
@@ -268,21 +268,18 @@ mantidas.
 
 \section{Discussão e limitações}
 
-O desempenho nos pares de mesmo tamanho indica que o modelo híbrido
-capta diferenças estruturais e lexicais mesmo quando a contagem de
-palavras empata. Contudo, como TF-IDF e atributos linguísticos são
-ajustados em conjunto, os resultados não isolam a contribuição
-individual de cada grupo de variáveis. No exemplo da “medida preventiva”
-citado na introdução, o híbrido errou nas três execuções — caso que
-exemplifica uma falha consistente, embora não permita atribuir o erro
-exclusivamente ao aumento de extensão.
+Quando as frases tinham o mesmo número de palavras, o híbrido superou
+o modelo superficial em 14,82 pontos percentuais. Como o híbrido acrescenta
+TF-IDF e atributos lexicais e sintáticos simultaneamente, essa comparação
+não permite atribuir o ganho a um grupo específico. No exemplo da
+“medida preventiva” da introdução, o híbrido errou nas três repetições.
+Esse caso não permite concluir que o aumento de extensão causou o erro.
 
-Na triagem, elevar o alvo de 10\% para 20\% implica revisar 480 pares
-adicionais para evitar 180 erros nas decisões automáticas. A escolha do
-ponto de operação depende, portanto, da capacidade de revisão disponível
-e do custo associado a falhas não detectadas, cabendo notar que não
-avaliamos quantos desses erros seriam efetivamente corrigidos por
-revisores humanos.
+Ao elevar o alvo de revisão de 10\% para 20\%, o modelo encaminhou
+480 previsões adicionais para revisão e manteve 180 erros a menos nas
+decisões automáticas. A escolha do limiar depende da capacidade de revisão
+e do custo de aceitar uma decisão incorreta. Não medimos quantos erros
+os revisores conseguiriam corrigir.
 
 \subsection{Percepção de facilidade de leitura}
 
